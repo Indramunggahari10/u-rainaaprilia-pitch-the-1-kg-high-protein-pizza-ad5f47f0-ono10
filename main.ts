@@ -25,10 +25,22 @@ if (back !== PITCH) {
 if (back.length < 1 || back.length > 600) {
   throw new Error(`self-check failed: pitch is ${back.length} characters, must be 1-600`);
 }
+// Byte-length check: the written file must decode to exactly the pitch's
+// byte length (guards against BOM/encoding corruption on write or read-back).
+const byteLen = Buffer.byteLength(back, "utf8");
+const expectedBytes = Buffer.byteLength(PITCH, "utf8");
+if (byteLen !== expectedBytes) {
+  throw new Error(`self-check failed: entry.txt is ${byteLen} bytes, expected ${expectedBytes}`);
+}
 if (back.trim().length === 0) {
   throw new Error("self-check failed: pitch is only whitespace");
 }
-if (back.endsWith("\n")) {
+// Explicit no-trailing-newline assertion: last char must not be \n or \r,
+// and stripping trailing line breaks must leave the string unchanged.
+if (back.endsWith("\n") || back.endsWith("\r")) {
   throw new Error("self-check failed: pitch has a trailing newline");
 }
-console.log(`wrote ${outPath} (${back.length} characters)`);
+if (back !== back.replace(/[\r\n]+$/, "")) {
+  throw new Error("self-check failed: pitch ends with line-break characters");
+}
+console.log(`wrote ${outPath} (${back.length} characters, ${byteLen} bytes)`);
